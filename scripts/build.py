@@ -404,6 +404,18 @@ def horarios_sedes(cfg):
     return out
 
 
+# Banderas: en Windows los emoji de bandera se ven como dos letras ("AR"), así que se dibujan como imagen (SVG) para que se vean en todos lados
+BANDERAS = {
+    "🇦🇷": '<svg class="bandera" viewBox="0 0 24 16" width="20" height="14" role="img" aria-label="Bandera de Argentina"><defs><clipPath id="arg"><rect width="24" height="16" rx="2"/></clipPath></defs>'
+           '<g clip-path="url(#arg)"><rect width="24" height="16" fill="#fff"/><rect width="24" height="5.34" fill="#74ACDF"/><rect y="10.66" width="24" height="5.34" fill="#74ACDF"/>'
+           '<circle cx="12" cy="8" r="2.2" fill="#F6B40E"/></g></svg>',
+}
+
+
+def icono_html(icono):
+    return BANDERAS.get(icono) or html.escape(icono)
+
+
 def seguinos(cfg):
     """Opciones del final del menú Mi Club: 'Seguinos' (Instagram del club, se omite si no tiene) y, debajo,
     los enlaces extra del club (club.json -> menu_enlaces: [{"texto": ..., "url": "https://...", "icono": "🇦🇷"}]; el icono es opcional, por defecto 🔗)."""
@@ -421,7 +433,7 @@ def seguinos(cfg):
     for texto, url, icono in links:
         if not re.match(r"^https://[^\s\"'<>]+$", url):
             raise SystemExit(f"{cfg['slug']}: el enlace '{texto}' debe empezar con https:// y no tener espacios (es {url!r})")
-        out.append(f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener"><span class="ico" aria-hidden="true">{html.escape(icono)}</span>{html.escape(texto)}</a>')
+        out.append(f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener"><span class="ico" aria-hidden="true">{icono_html(icono)}</span>{html.escape(texto)}</a>')
     return "\n            ".join(out)
 
 

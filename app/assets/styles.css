@@ -436,3 +436,4 @@ a.triv-casilla:hover { border-color: var(--celeste); }
   :root:not([data-theme="light"]) .triv-est.plata { background: #262D35; color: #C5CED8; }
   :root:not([data-theme="light"]) .triv-est.bronce { background: #35231A; color: #E3B48C; }
 }
+.nav-ddm a .ico .bandera { display: block; margin: 0 auto; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }

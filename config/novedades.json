@@ -1,5 +1,12 @@
 [
  {
+  "id": 11,
+  "fecha": "2026-11-28",
+  "icono": "🧭",
+  "titulo": "Menú reorganizado",
+  "detalle": "Novedades y Trivia pasaron al menú principal, junto a Inicio y Favoritos. Dentro de Mi Club quedan Jugadores, Comparar, Calendario y Torneos, y al final Dónde estamos, Seguinos y Somos Selección. Todas las opciones de Mi Club tienen su icono."
+ },
+ {
   "id": 10,
   "fecha": "2026-11-28",
   "icono": "🧠",

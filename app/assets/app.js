@@ -1024,7 +1024,7 @@
         const r = g[t.id] || {}, ab = abierta(k, g), n = t.preguntas.length, mj = r.mejor || 0;
         const bolas = Array.from({ length: n }, (_, q) => pelotita(completa(t, g) ? (q < mj ? "ok" : "pend") : "pend")).join("");
         const estado = !ab ? `<span class="triv-est lock">🔒 Se desbloquea al completar la trivia ${k}</span>`
-          : completa(t, g) ? `<span class="triv-est ${r.paleta ? "oro" : "ok"}">${r.paleta ? "🏓 ¡Paleta ganada!" : `Completada · ${mj}/${n}`}</span>`
+          : completa(t, g) ? `<span class="triv-est ${r.paleta ? "oro" : "ok"}">${r.paleta ? "🏓 ¡Paleta ganada!" : `Completada · ${mj}/${n}`}</span>${r.paleta ? "" : `<p class="small muted" style="margin:6px 0 0">Para la paleta hay que contestar bien las ${n}: te ${n - mj === 1 ? "falta 1" : "faltan " + (n - mj)}.</p>`}`
           : `<span class="triv-est ya">▶ ${k === sig ? "¡Te toca!" : "Jugar"}</span>`;
         const cuerpo = `<span class="triv-num">${k + 1}</span><div class="triv-ic">${ab ? esc(t.icono || "🧠") : "🔒"}</div>
           <div class="triv-info"><h3>${esc(t.titulo)}</h3><p class="small muted">${esc(t.descripcion || "")}</p><div class="pels" aria-label="${mj} de ${n} pelotitas">${bolas}</div>${estado}</div>`;
@@ -1094,6 +1094,7 @@
           <div class="insignias centro" aria-label="Tus insignias">${T.map((t, k) => { const ok = g[t.id] && g[t.id].paleta; return `<span class="insig ${ok ? "on" : ""} ${k === idx && primeraPaleta ? "nueva" : ""}" title="${esc(t.titulo)}${ok ? " · paleta ganada" : ""}"><i>🏓</i><b>${k + 1}</b></span>`; }).join("")}</div>
           <p class="small muted" style="margin:0 0 6px">Tus paletas: <b>${T.filter((t) => g[t.id] && g[t.id].paleta).length}</b> de ${T.length}</p>
           <p style="font-size:17px;margin:8px 0 2px">${msg}</p>
+          ${perfecto ? "" : `<p class="small" style="margin:0 0 4px"><b>${total - est.aciertos === 1 ? "Te faltó 1 pelotita" : `Te faltaron ${total - est.aciertos} pelotitas`} para ganar la paleta</b>: hay que contestar bien las ${total}. La trivia queda completada y se desbloquea la siguiente.</p>`}
           <p class="small muted">${est.aciertos} correctas y ${total - est.aciertos} incorrectas · ${Math.round((est.aciertos / total) * 100)}% de aciertos${ant.intentos > 0 && est.aciertos > (ant.mejor || 0) ? " · ¡nuevo récord!" : ` · tu mejor: ${g[trivia.id].mejor}/${total}`}</p>
           ${desbloquea ? `<div class="triv-fb ok" style="text-align:left"><b>🔓 Se desbloqueó la trivia ${idx + 2}:</b> ${esc(sigT.icono || "")} ${esc(sigT.titulo)}</div>` : ""}
           ${todas ? `<div class="triv-fb ok" style="text-align:left"><b>🏆 ¡Tenés la paleta de las ${T.length} trivias!</b> Completaste todo el recorrido.</div>` : ""}

@@ -135,8 +135,8 @@ foto de esa época, aparece "Ya no están en el club".
 ## Trivias (Mi Club → Trivia)
 
 Un **recorrido de 11 trivias** de 11 preguntas cada una (reglas generales del tenis de mesa y Reglamento TMT ProTour de enero 2026). En la página se ven las trivias
-como casillas numeradas: solo la primera está abierta y **completar una (con cualquier puntaje) desbloquea la siguiente**. Cada pregunta vale una **pelotita**; quien contesta bien
-las 11 de una trivia gana una **paleta**, que queda como insignia. La página muestra el avance (pelotitas ganadas, trivias completadas, paletas) y la colección de insignias; se puede
+como casillas numeradas: solo la primera está abierta y **completar una (con cualquier puntaje) desbloquea la siguiente**. Cada pregunta vale una **pelotita** y según los aciertos se gana una **paleta** que queda como insignia: **🥉 bronce** con el 60% o más (7 de 11), **🥈 plata** con el 80% o más
+(9 de 11) y **🥇 oro** con todas bien (la medalla sale del mejor puntaje y se puede mejorar repitiendo la trivia). La página muestra el avance (pelotitas ganadas, trivias completadas, paletas) y la colección de insignias; se puede
 repetir cualquier trivia para mejorar el puntaje o ganar la paleta. El avance se guarda solo en el dispositivo (hay un botón "Borrar mi avance").
 
 Las trivias se escriben en `config/trivias.json` (para todos los clubes) y, si hace falta, en `clubes/<slug>/trivias.json` (se suman al final del recorrido; con el mismo `id` que una general la
@@ -150,7 +150,7 @@ reemplazan en su lugar). El **orden de la lista es el orden de desbloqueo**. Par
  ]}
 ```
 `tipo` (`vf`, `numero`, `palabra`) solo orienta el estilo: en `vf` las opciones no se mezclan; en las demás se mezclan cada vez. Cada pregunta lleva de 2 a 4 opciones y
-`correcta` es la posición de la correcta (0 = la primera). Una trivia puede tener la cantidad de preguntas que se quiera (la paleta se gana con todas bien). Se valida al armar el sitio y en
+`correcta` es la posición de la correcta (0 = la primera). Una trivia puede tener la cantidad de preguntas que se quiera (los niveles se calculan sobre el total de preguntas: 60%, 80% y 100%). Se valida al armar el sitio y en
 cada pull request (`python scripts/trivias.py` para probar y ver el recorrido).
 
 ## Vista previa al compartir (WhatsApp, Telegram…)

@@ -412,3 +412,27 @@ a.triv-casilla:hover { border-color: var(--celeste); }
 .insignias.centro { justify-content: center; margin: 6px 0 4px; }
 .insig.nueva { animation: paleta .9s ease-out; box-shadow: 0 0 0 3px #FBE9B7; }
 @media (max-width: 420px) { .insignias.centro .insig { width: 40px; height: 48px; } .insignias.centro .insig i { font-size: 20px; } }
+
+/* paletas de oro, plata y bronce */
+.insig { position: relative; }
+.insig s { position: absolute; right: -6px; bottom: -6px; font-size: 14px; line-height: 1; text-decoration: none; }
+.insig.oro { border: 2px solid #E8C46A; background: #FFF6DD; }
+.insig.plata { border: 2px solid #AEB9C4; background: #F0F3F6; }
+.insig.bronce { border: 2px solid #D49A63; background: #FBEDE0; }
+.insig.on i { filter: none; }
+.insig.plata b { color: #4A5663; } .insig.bronce b { color: #7A4A1F; } .insig.oro b { color: #6B4E00; }
+.triv-casilla.med-oro { background: linear-gradient(135deg, var(--card), #FFF6DD); border-color: #E8C46A; }
+.triv-casilla.med-plata { background: linear-gradient(135deg, var(--card), #F0F3F6); border-color: #AEB9C4; }
+.triv-casilla.med-bronce { background: linear-gradient(135deg, var(--card), #FBEDE0); border-color: #D49A63; }
+.triv-est.plata { background: #E6EBF0; color: #3F4A56; }
+.triv-est.bronce { background: #F6E1CD; color: #7A4A1F; }
+.triv-paleta { position: relative; display: inline-block; }
+.triv-paleta small { position: absolute; right: -14px; bottom: -4px; font-size: 30px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .insig.oro, :root:not([data-theme="light"]) .triv-casilla.med-oro { background: #3A2F12; border-color: #5C4A1C; }
+  :root:not([data-theme="light"]) .insig.plata, :root:not([data-theme="light"]) .triv-casilla.med-plata { background: #262D35; border-color: #56616D; }
+  :root:not([data-theme="light"]) .insig.bronce, :root:not([data-theme="light"]) .triv-casilla.med-bronce { background: #35231A; border-color: #7A5236; }
+  :root:not([data-theme="light"]) .insig.plata b { color: #C5CED8; } :root:not([data-theme="light"]) .insig.bronce b { color: #E3B48C; }
+  :root:not([data-theme="light"]) .triv-est.plata { background: #262D35; color: #C5CED8; }
+  :root:not([data-theme="light"]) .triv-est.bronce { background: #35231A; color: #E3B48C; }
+}

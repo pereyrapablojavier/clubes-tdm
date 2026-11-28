@@ -991,13 +991,31 @@
   // ---------- Trivia: recorrido de trivias. Cada pregunta vale una "pelotita"; contestar bien las 11 de una trivia gana una "paleta" (insignia);
   // completar una trivia desbloquea la siguiente. El avance se guarda solo en este dispositivo.
   const pelotita = (est) => `<span class="pel pel-${est}"></span>`;
+  // Niveles de paleta según los aciertos de la trivia: oro = todas bien; plata = al menos el 80% (9 de 11); bronce = al menos el 60% (7 de 11)
+  const NIVEL = { oro: { medalla: "🥇", nombre: "oro", rango: 3 }, plata: { medalla: "🥈", nombre: "plata", rango: 2 }, bronce: { medalla: "🥉", nombre: "bronce", rango: 1 } };
+  const minimo = (nv, total) => (nv === "oro" ? total : Math.ceil(total * (nv === "plata" ? 0.8 : 0.6)));
+  const nivelDe = (n, total) => (n >= minimo("oro", total) ? "oro" : n >= minimo("plata", total) ? "plata" : n >= minimo("bronce", total) ? "bronce" : null);
+  const siguienteNivel = (nv) => (nv === "oro" ? null : nv === "plata" ? "oro" : nv === "bronce" ? "plata" : "bronce");
   async function viewTrivia(id) {
     $app.innerHTML = `<div class="loading">Cargando trivias…</div>`;
     let T;
     try { T = await getJSON("data/trivias.json"); } catch (e) { $app.innerHTML = `<div class="section"><h1>🧠 Trivia</h1><p class="muted">Todavía no hay trivias.</p></div>`; return; }
     const KP = `${K().slug}.trivia`;
     const leer = () => { const g = store.get(KP, {}); return g && typeof g === "object" && !Array.isArray(g) ? g : {}; };
+    // Avance guardado por versiones anteriores de la página (una clave por trivia: "<club>.trivia.<id>"): se pasa al formato actual para no perderlo
+    (() => {
+      const g = leer(); let cambio = false;
+      T.forEach((t) => {
+        const k = `${KP}.${t.id}`, v = store.get(k, null);
+        if (v && typeof v === "object" && typeof v.mejor === "number") {
+          if (!g[t.id]) { g[t.id] = { mejor: Math.min(v.mejor, t.preguntas.length), ultima: v.ultima ?? v.mejor, de: t.preguntas.length, intentos: 1, paleta: v.mejor >= t.preguntas.length, fecha: v.fecha || hoyAR() }; cambio = true; }
+          try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ }
+        }
+      });
+      if (cambio) store.set(KP, g);
+    })();
     const completa = (t, g) => !!(g[t.id] && g[t.id].intentos > 0);
+    const nivelT = (t, g) => (completa(t, g) ? nivelDe(g[t.id].mejor || 0, t.preguntas.length) : null);   // la medalla sale del mejor puntaje
     const abierta = (k, g) => k === 0 || completa(T[k - 1], g);   // la primera siempre; las demás cuando se completó la anterior
     const idx = T.findIndex((t) => t.id === id);
     const g0 = leer();
@@ -1005,29 +1023,30 @@
     // ---- recorrido (lista de casillas + avance + insignias)
     if (idx < 0 || !abierta(idx, g0)) {
       const g = g0, totalPreg = T.reduce((a, t) => a + t.preguntas.length, 0);
-      const gan = T.reduce((a, t) => a + (g[t.id] ? g[t.id].mejor || 0 : 0), 0), hechas = T.filter((t) => completa(t, g)).length, paletas = T.filter((t) => g[t.id] && g[t.id].paleta).length;
+      const gan = T.reduce((a, t) => a + (g[t.id] ? g[t.id].mejor || 0 : 0), 0), hechas = T.filter((t) => completa(t, g)).length;
+      const nivs = T.map((t) => nivelT(t, g)), paletas = nivs.filter(Boolean).length, cuenta = (nv) => nivs.filter((x) => x === nv).length;
       const sig = T.findIndex((t, k) => abierta(k, g) && !completa(t, g));
       const pct = Math.round((gan / Math.max(totalPreg, 1)) * 100);
       const casilla = (t, k) => {
-        const r = g[t.id] || {}, ab = abierta(k, g), n = t.preguntas.length, mj = r.mejor || 0;
+        const r = g[t.id] || {}, ab = abierta(k, g), n = t.preguntas.length, mj = r.mejor || 0, nv = nivs[k], sgte = completa(t, g) ? siguienteNivel(nv) : null;
         const bolas = Array.from({ length: n }, (_, q) => pelotita(completa(t, g) ? (q < mj ? "ok" : "pend") : "pend")).join("");
         const estado = !ab ? `<span class="triv-est lock">🔒 Se desbloquea al completar la trivia ${k}</span>`
-          : completa(t, g) ? `<span class="triv-est ${r.paleta ? "oro" : "ok"}">${r.paleta ? "🏓 ¡Paleta ganada!" : `Completada · ${mj}/${n}`}</span>`
+          : completa(t, g) ? `<span class="triv-est ${nv ? nv : "ok"}">${nv ? `${NIVEL[nv].medalla} Paleta de ${nv} · ${mj}/${n}` : `Completada · ${mj}/${n}`}</span>${sgte ? `<p class="small muted" style="margin:6px 0 0">Para la paleta de ${sgte} hay que tener ${minimo(sgte, n)} bien: te ${minimo(sgte, n) - mj === 1 ? "falta 1" : "faltan " + (minimo(sgte, n) - mj)}.</p>` : ""}`
           : `<span class="triv-est ya">▶ ${k === sig ? "¡Te toca!" : "Jugar"}</span>`;
         const cuerpo = `<span class="triv-num">${k + 1}</span><div class="triv-ic">${ab ? esc(t.icono || "🧠") : "🔒"}</div>
           <div class="triv-info"><h3>${esc(t.titulo)}</h3><p class="small muted">${esc(t.descripcion || "")}</p><div class="pels" aria-label="${mj} de ${n} pelotitas">${bolas}</div>${estado}</div>`;
-        return ab ? `<a class="triv-casilla ${k === sig ? "sig" : ""} ${r.paleta ? "paleta" : ""}" href="#/trivia/${esc(t.id)}">${cuerpo}</a>`
+        return ab ? `<a class="triv-casilla ${k === sig ? "sig" : ""} ${nv ? "med-" + nv : ""}" href="#/trivia/${esc(t.id)}">${cuerpo}</a>`
           : `<div class="triv-casilla lock" aria-disabled="true">${cuerpo}</div>`;
       };
       $app.innerHTML = `<div class="section"><h1>🧠 Trivia</h1>
-        <p class="muted" style="max-width:680px">Un recorrido de ${T.length} trivias sobre las reglas del tenis de mesa. Cada pregunta vale una <b>pelotita</b>; si contestás bien las ${T[0].preguntas.length} de una trivia, ganás una <b>paleta</b> para tus insignias. Al completar una trivia se desbloquea la siguiente.</p>
+        <p class="muted" style="max-width:680px">Un recorrido de ${T.length} trivias sobre las reglas del tenis de mesa. Cada pregunta vale una <b>pelotita</b>; según tus aciertos ganás una <b>paleta</b> para tus insignias: <b>🥉 de bronce</b> con ${minimo("bronce", T[0].preguntas.length)} bien, <b>🥈 de plata</b> con ${minimo("plata", T[0].preguntas.length)} y <b>🥇 de oro</b> con las ${T[0].preguntas.length}. Al completar una trivia se desbloquea la siguiente, y podés repetirla para mejorar tu paleta.</p>
         ${idx >= 0 ? `<div class="note">🔒 Esa trivia todavía está bloqueada: primero completá la anterior.</div>` : ""}
         <div class="card section triv-avance"><h3 style="margin:0 0 10px">Tu avance</h3>
-          <div class="grid tiles">${tile(`${gan}<span class="small muted">/${totalPreg}</span>`, "Pelotitas ganadas")}${tile(`${hechas}<span class="small muted">/${T.length}</span>`, "Trivias completadas")}${tile(`${paletas}<span class="small muted">/${T.length}</span>`, "Paletas (insignias)")}</div>
+          <div class="grid tiles">${tile(`${gan}<span class="small muted">/${totalPreg}</span>`, "Pelotitas ganadas")}${tile(`${hechas}<span class="small muted">/${T.length}</span>`, "Trivias completadas")}${tile(`${paletas}<span class="small muted">/${T.length}</span>`, "Paletas (insignias)", `🥇 ${cuenta("oro")} · 🥈 ${cuenta("plata")} · 🥉 ${cuenta("bronce")}`)}</div>
           <div class="bar" style="margin-top:12px"><span style="width:${pct}%;background:var(--celeste)"></span><span style="width:${100 - pct}%;background:var(--linea)"></span></div>
           <h4 style="margin:16px 0 8px">Mis insignias</h4>
-          <div class="insignias">${T.map((t, k) => { const ok = g[t.id] && g[t.id].paleta; return `<span class="insig ${ok ? "on" : ""}" title="${esc(t.titulo)}${ok ? " · ¡paleta ganada!" : " · todavía sin paleta"}"><i>🏓</i><b>${k + 1}</b></span>`; }).join("")}</div>
-          ${paletas === T.length ? `<p style="margin:12px 0 0"><b>🏆 ¡Completaste todo el recorrido con paleta en cada trivia! Sos un crack del reglamento.</b></p>` : sig >= 0 ? `<p class="small muted" style="margin:12px 0 0">Siguiente: <b>${sig + 1}. ${esc(T[sig].titulo)}</b></p>` : `<p class="small muted" style="margin:12px 0 0">Completaste todas las trivias: repetí las que no tienen paleta para ganarla.</p>`}</div>
+          <div class="insignias">${T.map((t, k) => { const nv = nivs[k]; return `<span class="insig ${nv ? "on " + nv : ""}" title="${esc(t.titulo)}${nv ? " · paleta de " + nv : " · todavía sin paleta"}"><i>🏓</i><b>${k + 1}</b>${nv ? `<s>${NIVEL[nv].medalla}</s>` : ""}</span>`; }).join("")}</div>
+          ${cuenta("oro") === T.length ? `<p style="margin:12px 0 0"><b>🏆 ¡Completaste todo el recorrido con paleta de oro en cada trivia! Sos un crack del reglamento.</b></p>` : paletas === T.length ? `<p style="margin:12px 0 0"><b>🎉 ¡Tenés paleta en las ${T.length} trivias!</b> <span class="small muted">Repetí las de bronce y plata para llevarte el oro.</span></p>` : sig >= 0 ? `<p class="small muted" style="margin:12px 0 0">Siguiente: <b>${sig + 1}. ${esc(T[sig].titulo)}</b></p>` : `<p class="small muted" style="margin:12px 0 0">Completaste todas las trivias: repetí las que no tienen paleta para ganarla.</p>`}</div>
         <div class="triv-tablero">${T.map(casilla).join("")}</div>
         ${hechas ? `<p class="small muted" style="margin-top:14px">Tu avance se guarda solo en este celular o computadora. <button class="linkbtn" id="trBorrar" type="button">Borrar mi avance</button></p>` : ""}</div>`;
       const bb = document.getElementById("trBorrar");
@@ -1067,27 +1086,34 @@
       sig.addEventListener("click", () => { est.i++; est.resp = null; if (est.i < total) orden = preparar(preg[est.i]); pantalla(); window.scrollTo(0, 0); });
     };
     const final = () => {
-      const g = leer(), ant = g[trivia.id] || {}, perfecto = est.aciertos === total, primeraPaleta = perfecto && !ant.paleta, primeraVez = !(ant.intentos > 0);
-      g[trivia.id] = { mejor: Math.max(est.aciertos, ant.mejor || 0), ultima: est.aciertos, de: total, intentos: (ant.intentos || 0) + 1, paleta: !!(ant.paleta || perfecto), fecha: hoyAR() };
+      const g = leer(), ant = g[trivia.id] || {}, perfecto = est.aciertos === total, primeraVez = !(ant.intentos > 0);
+      const nivAnt = primeraVez ? null : nivelDe(ant.mejor || 0, total);                // medalla que ya tenías en esta trivia
+      const mejor = Math.max(est.aciertos, ant.mejor || 0), nivEste = nivelDe(est.aciertos, total), nivNuevo = nivelDe(mejor, total);
+      const subio = nivNuevo && (!nivAnt || NIVEL[nivNuevo].rango > NIVEL[nivAnt].rango);   // ¿ganaste o mejoraste la paleta con este intento?
+      g[trivia.id] = { mejor, ultima: est.aciertos, de: total, intentos: (ant.intentos || 0) + 1, paleta: nivNuevo === "oro", nivel: nivNuevo, fecha: hoyAR() };
       store.set(KP, g);
       const sigT = T[idx + 1], desbloquea = primeraVez && sigT;
-      const todas = T.every((t) => g[t.id] && g[t.id].paleta);
-      const msg = perfecto ? "¡Perfecto! Contestaste bien todas." : est.aciertos >= total * 0.75 ? "👏 ¡Muy bien! Te faltó poco para la paleta." : est.aciertos >= total / 2 ? "👍 Bien, con un repasito sale la paleta." : "💪 A seguir practicando: repasá y volvé a probar.";
+      const todas = T.every((t) => nivelT(t, g) === "oro");
+      const proximo = siguienteNivel(nivNuevo), faltan = proximo ? minimo(proximo, total) - est.aciertos : 0;
+      const msg = perfecto ? "¡Perfecto! Contestaste bien todas." : nivEste === "plata" ? "👏 ¡Muy bien! Te faltó poco para el oro." : nivEste === "bronce" ? "👍 Bien, con un repasito sale la plata." : "💪 A seguir practicando: repasá y volvé a probar.";
       $app.innerHTML = `<div class="section triv"><a href="#/trivia" class="small">← Recorrido</a>
         <h1 style="margin:8px 0">Resultado · ${esc(trivia.titulo)}</h1>
         <div class="card triv-q" style="text-align:center">
-          ${perfecto ? `<div class="triv-paleta" aria-hidden="true">🏓</div><h2 style="margin:4px 0 2px">${primeraPaleta ? "¡Ganaste una paleta!" : "¡Paleta de nuevo!"}</h2><p class="muted" style="margin:0 0 8px">${primeraPaleta ? "Se sumó a tus insignias." : "Ya la tenías en tus insignias."}</p>` : ""}
+          ${nivEste ? `<div class="triv-paleta ${nivEste}" aria-hidden="true">🏓<small>${NIVEL[nivEste].medalla}</small></div><h2 style="margin:4px 0 2px">${subio ? `¡Ganaste la paleta de ${nivNuevo}!` : `Paleta de ${nivEste}`}</h2><p class="muted" style="margin:0 0 8px">${subio ? (nivAnt ? `Mejoraste tu insignia: pasó de ${nivAnt} a ${nivNuevo}.` : "Se sumó a tus insignias.") : `Ya tenías la de ${nivNuevo} en tus insignias.`}</p>` : ""}
           <div class="triv-score">${est.aciertos}<span>/${total}</span></div><p class="small muted" style="margin:0">pelotitas</p>
           <div class="pels grande centro" aria-label="Tus respuestas">${est.res.map((ok) => pelotita(ok ? "ok" : "mal")).join("")}</div>
+          <div class="insignias centro" aria-label="Tus insignias">${T.map((t, k) => { const nv = nivelT(t, g); return `<span class="insig ${nv ? "on " + nv : ""} ${k === idx && subio ? "nueva" : ""}" title="${esc(t.titulo)}${nv ? " · paleta de " + nv : ""}"><i>🏓</i><b>${k + 1}</b>${nv ? `<s>${NIVEL[nv].medalla}</s>` : ""}</span>`; }).join("")}</div>
+          <p class="small muted" style="margin:0 0 6px">Tus paletas: <b>${T.filter((t) => nivelT(t, g)).length}</b> de ${T.length} · 🥇 ${T.filter((t) => nivelT(t, g) === "oro").length} · 🥈 ${T.filter((t) => nivelT(t, g) === "plata").length} · 🥉 ${T.filter((t) => nivelT(t, g) === "bronce").length}</p>
           <p style="font-size:17px;margin:8px 0 2px">${msg}</p>
+          ${proximo && faltan > 0 ? `<p class="small" style="margin:0 0 4px"><b>${faltan === 1 ? "Te faltó 1 pelotita" : `Te faltaron ${faltan} pelotitas`} para la paleta de ${proximo}</b> (${minimo(proximo, total)} de ${total}).${primeraVez ? " La trivia queda completada y se desbloquea la siguiente." : ""}</p>` : ""}
           <p class="small muted">${est.aciertos} correctas y ${total - est.aciertos} incorrectas · ${Math.round((est.aciertos / total) * 100)}% de aciertos${ant.intentos > 0 && est.aciertos > (ant.mejor || 0) ? " · ¡nuevo récord!" : ` · tu mejor: ${g[trivia.id].mejor}/${total}`}</p>
           ${desbloquea ? `<div class="triv-fb ok" style="text-align:left"><b>🔓 Se desbloqueó la trivia ${idx + 2}:</b> ${esc(sigT.icono || "")} ${esc(sigT.titulo)}</div>` : ""}
-          ${todas ? `<div class="triv-fb ok" style="text-align:left"><b>🏆 ¡Tenés la paleta de las ${T.length} trivias!</b> Completaste todo el recorrido.</div>` : ""}
-          <p style="margin:14px 0 0">${sigT ? `<a class="btn" href="#/trivia/${esc(sigT.id)}">Siguiente trivia →</a> ` : ""}<button class="btn ${sigT ? "ghost" : ""}" id="trRep" type="button">${perfecto ? "Jugar de nuevo" : "Reintentar"}</button> <a class="btn ghost" href="#/trivia">Ver recorrido</a> <button class="btn ghost" id="trShare" type="button">Compartir</button> <span class="small muted" id="trMsg"></span></p></div>
+          ${todas ? `<div class="triv-fb ok" style="text-align:left"><b>🏆 ¡Tenés la paleta de oro en las ${T.length} trivias!</b> Completaste todo el recorrido.</div>` : ""}
+          <p style="margin:14px 0 0">${sigT ? `<a class="btn" href="#/trivia/${esc(sigT.id)}">Siguiente trivia →</a> ` : ""}<button class="btn ${sigT ? "ghost" : ""}" id="trRep" type="button">${perfecto ? "Jugar de nuevo" : proximo ? `Reintentar (paleta de ${proximo})` : "Reintentar"}</button> <a class="btn ghost" href="#/trivia">Ver recorrido</a> <button class="btn ghost" id="trShare" type="button">Compartir</button> <span class="small muted" id="trMsg"></span></p></div>
         ${est.fallos.length ? `<div class="card section"><h3>Para repasar (${est.fallos.length})</h3>${est.fallos.map(({ q, k }) => `<div class="triv-rev"><b>${esc(q.texto)}</b><div class="small"><span class="down">Respondiste: ${esc(q.opciones[k])}</span> · <span class="up">Correcta: ${esc(q.opciones[q.correcta])}</span></div>${q.explicacion ? `<div class="small muted">${esc(q.explicacion)}</div>` : ""}</div>`).join("")}</div>` : ""}</div>`;
       document.getElementById("trRep").addEventListener("click", () => { est.i = 0; est.aciertos = 0; est.fallos = []; est.resp = null; est.res = []; orden = preparar(preg[0]); pantalla(); window.scrollTo(0, 0); });
       document.getElementById("trShare").addEventListener("click", async () => {
-        const texto = perfecto ? `¡Gané la paleta 🏓 de «${trivia.titulo}» en la trivia de ${K().corto}! 11 de 11 pelotitas.` : `Saqué ${est.aciertos}/${total} pelotitas en «${trivia.titulo}» de la trivia de ${K().corto}. ¿Te animás?`;
+        const texto = nivEste ? `¡Gané la paleta de ${nivEste} ${NIVEL[nivEste].medalla} en «${trivia.titulo}» de la trivia de ${K().corto}! ${est.aciertos} de ${total} pelotitas.` : `Saqué ${est.aciertos}/${total} pelotitas en «${trivia.titulo}» de la trivia de ${K().corto}. ¿Te animás?`;
         const url = location.href.split("#")[0] + "#/trivia", m = document.getElementById("trMsg");
         try { if (navigator.share) { await navigator.share({ title: trivia.titulo, text: texto, url }); return; } await navigator.clipboard.writeText(`${texto} ${url}`); m.textContent = "¡Copiado!"; } catch (e) { m.textContent = ""; }
       });

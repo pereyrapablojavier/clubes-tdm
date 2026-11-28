@@ -409,3 +409,6 @@ a.triv-casilla:hover { border-color: var(--celeste); }
 
 /* iconos del menú Mi Club */
 .nav-ddm a .ico { display: inline-block; width: 1.7em; text-align: center; margin-right: 2px; }
+.insignias.centro { justify-content: center; margin: 6px 0 4px; }
+.insig.nueva { animation: paleta .9s ease-out; box-shadow: 0 0 0 3px #FBE9B7; }
+@media (max-width: 420px) { .insignias.centro .insig { width: 40px; height: 48px; } .insignias.centro .insig i { font-size: 20px; } }

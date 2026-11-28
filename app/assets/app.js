@@ -997,6 +997,18 @@
     try { T = await getJSON("data/trivias.json"); } catch (e) { $app.innerHTML = `<div class="section"><h1>🧠 Trivia</h1><p class="muted">Todavía no hay trivias.</p></div>`; return; }
     const KP = `${K().slug}.trivia`;
     const leer = () => { const g = store.get(KP, {}); return g && typeof g === "object" && !Array.isArray(g) ? g : {}; };
+    // Avance guardado por versiones anteriores de la página (una clave por trivia: "<club>.trivia.<id>"): se pasa al formato actual para no perderlo
+    (() => {
+      const g = leer(); let cambio = false;
+      T.forEach((t) => {
+        const k = `${KP}.${t.id}`, v = store.get(k, null);
+        if (v && typeof v === "object" && typeof v.mejor === "number") {
+          if (!g[t.id]) { g[t.id] = { mejor: Math.min(v.mejor, t.preguntas.length), ultima: v.ultima ?? v.mejor, de: t.preguntas.length, intentos: 1, paleta: v.mejor >= t.preguntas.length, fecha: v.fecha || hoyAR() }; cambio = true; }
+          try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ }
+        }
+      });
+      if (cambio) store.set(KP, g);
+    })();
     const completa = (t, g) => !!(g[t.id] && g[t.id].intentos > 0);
     const abierta = (k, g) => k === 0 || completa(T[k - 1], g);   // la primera siempre; las demás cuando se completó la anterior
     const idx = T.findIndex((t) => t.id === id);
@@ -1079,6 +1091,8 @@
           ${perfecto ? `<div class="triv-paleta" aria-hidden="true">🏓</div><h2 style="margin:4px 0 2px">${primeraPaleta ? "¡Ganaste una paleta!" : "¡Paleta de nuevo!"}</h2><p class="muted" style="margin:0 0 8px">${primeraPaleta ? "Se sumó a tus insignias." : "Ya la tenías en tus insignias."}</p>` : ""}
           <div class="triv-score">${est.aciertos}<span>/${total}</span></div><p class="small muted" style="margin:0">pelotitas</p>
           <div class="pels grande centro" aria-label="Tus respuestas">${est.res.map((ok) => pelotita(ok ? "ok" : "mal")).join("")}</div>
+          <div class="insignias centro" aria-label="Tus insignias">${T.map((t, k) => { const ok = g[t.id] && g[t.id].paleta; return `<span class="insig ${ok ? "on" : ""} ${k === idx && primeraPaleta ? "nueva" : ""}" title="${esc(t.titulo)}${ok ? " · paleta ganada" : ""}"><i>🏓</i><b>${k + 1}</b></span>`; }).join("")}</div>
+          <p class="small muted" style="margin:0 0 6px">Tus paletas: <b>${T.filter((t) => g[t.id] && g[t.id].paleta).length}</b> de ${T.length}</p>
           <p style="font-size:17px;margin:8px 0 2px">${msg}</p>
           <p class="small muted">${est.aciertos} correctas y ${total - est.aciertos} incorrectas · ${Math.round((est.aciertos / total) * 100)}% de aciertos${ant.intentos > 0 && est.aciertos > (ant.mejor || 0) ? " · ¡nuevo récord!" : ` · tu mejor: ${g[trivia.id].mejor}/${total}`}</p>
           ${desbloquea ? `<div class="triv-fb ok" style="text-align:left"><b>🔓 Se desbloqueó la trivia ${idx + 2}:</b> ${esc(sigT.icono || "")} ${esc(sigT.titulo)}</div>` : ""}

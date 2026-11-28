@@ -1,5 +1,12 @@
 [
  {
+  "id": 11,
+  "fecha": "2026-11-28",
+  "icono": "🧭",
+  "titulo": "Menú reorganizado",
+  "detalle": "Jugadores y Comparar ahora están dentro de Mi Club, y Trivia pasó al menú principal junto a Inicio y Favoritos. Todas las opciones de Mi Club tienen su icono."
+ },
+ {
   "id": 10,
   "fecha": "2026-11-28",
   "icono": "🧠",

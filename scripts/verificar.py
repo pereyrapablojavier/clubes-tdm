@@ -31,6 +31,19 @@ def previo():
             y = yaml.safe_load(f.read_text())
             if not isinstance(y, dict) or "jobs" not in y:
                 mal(f"{f.name}: no tiene 'jobs'")
+            # una expresión ${{ ... }} cortada (por ejemplo, por un " #" sin comillas, que YAML toma como comentario) hace que GitHub rechace el workflow
+            def textos(o, ruta=""):
+                if isinstance(o, dict):
+                    for k, v in o.items():
+                        yield from textos(v, f"{ruta}.{k}")
+                elif isinstance(o, list):
+                    for i, v in enumerate(o):
+                        yield from textos(v, f"{ruta}[{i}]")
+                elif isinstance(o, str):
+                    yield ruta, o
+            for ruta, txt in textos(y):
+                if txt.count("${{") != txt.count("}}"):
+                    mal(f"{f.name}{ruta}: expresión ${{{{ }}}} sin cerrar ({txt[:60]!r}…). Si el texto lleva un ' #', poné el valor entre comillas")
         except yaml.YAMLError as e:
             mal(f"{f.name}: YAML inválido ({e})")
     for d in sorted(clubcfg.CLUBES.iterdir()):

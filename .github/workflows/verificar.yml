@@ -77,7 +77,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SILENCIAR: ${{ vars.TELEGRAM_RESUMENES }}
           ESTADO: ${{ job.status }}
-          QUE: ${{ github.event_name == 'pull_request' && format('verificación del PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title) || 'verificación manual' }}
+          # entre comillas: sin ellas, el " #" del texto empieza un comentario de YAML y la expresión queda cortada
+          QUE: "${{ github.event_name == 'pull_request' && format('verificación del PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title) || 'verificación manual' }}"
           DETALLE: ${{ github.event.pull_request.html_url }}
         run: python scripts/avisar_corrida.py
 

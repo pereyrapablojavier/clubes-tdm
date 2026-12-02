@@ -349,6 +349,12 @@ def og_meta(titulo, descripcion, url, imagen, con_medidas=True):
             f'\n  <meta name="twitter:description" content="{e(descripcion)}">\n  <meta name="twitter:image" content="{e(imagen)}">')
 
 
+def app_id(cfg):
+    """Identificador de la app instalada (PWA): único por club, por ejemplo /clubes-tdm/spin-tdm/."""
+    base = (clubcfg.sitio().get("base") or "/").strip("/")
+    return "/" + (base + "/" if base else "") + cfg["slug"] + "/"
+
+
 def base_url():
     """Dirección pública del sitio (con la carpeta donde está publicado), terminada en '/'. Vacía si no está configurada."""
     s = clubcfg.sitio()
@@ -503,7 +509,9 @@ def write_app():
     manifest = {
         "name": cfg["nombre"], "short_name": values["app_corto"],
         "description": f"Jugadores, ratings y estadísticas de {cfg['nombre']} (TMT y FETEMBA).",
-        "lang": "es-AR", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+        # "id" identifica a la app instalada. Se resuelve contra el ORIGEN del sitio (no contra la carpeta), así que "./" daba el mismo id a todas las apps
+        # de pereyrapablojavier.github.io (demo, SPIN, otros clubes) y al instalar una se pisaba la otra. Ahora cada club tiene el suyo: /<base>/<club>/
+        "lang": "es-AR", "id": app_id(cfg), "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
         "background_color": values["color_oscuro"], "theme_color": values["color_oscuro"], "categories": ["sports"],
         "icons": [{"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                   {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},

@@ -49,6 +49,12 @@ Si la rama no existe, la próxima descarga la crea.
 
 Para que publique, en el repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
+## Apps instaladas (PWA)
+
+Cada club tiene su propio `id` de app en el manifest (`/<base>/<club>/`, por ejemplo `/clubes-tdm/spin-tdm/`). El `id` se resuelve contra el **origen** del sitio, no contra la carpeta:
+con `"id": "./"` todas las apps de `pereyrapablojavier.github.io` (el demo, SPIN, otros clubes) tenían la misma identidad y al instalar una se pisaba la otra. `verificar.py` falla si dos
+clubes comparten `id`.
+
 ## Avisos de falla y fechas de actualización
 
 - Si una descarga falla (TMT o FETEMBA caídos, por ejemplo), la corrida de la Action queda **en rojo** y GitHub te manda un mail.

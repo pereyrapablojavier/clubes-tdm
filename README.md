@@ -240,4 +240,4 @@ La información que muestra el sitio es **pública** y se consulta a [TMT](https
 [FETEMBA](https://fetemba.bsweb.com.ar/) y [FETEMBA Equipos](https://fetembaequipos.ar/). Los datos **no nos pertenecen**:
 son propiedad de sus respectivas fuentes. El sitio no es oficial de TMT ni de FETEMBA. Los escudos pertenecen a cada club.
 
-© 2026 Pablo Javier Pereyra — diseño y desarrollo del sitio. Prohibido su copia y/ o reproducción. 
+© 2026 Pablo Javier Pereyra — diseño y desarrollo del sitio. Prohibido su copia, descarga, y/o reproducción sin permiso del autor.Idea original Pablo Javier Pereyra.

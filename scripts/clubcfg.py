@@ -41,6 +41,38 @@ def sitio():
     return json.loads((ROOT / "config" / "sitio.json").read_text())
 
 
+def club_raiz():
+    """Club que se publica en la RAÍZ del sitio (config/sitio.json -> "club_raiz": "<slug>") en vez de en /<slug>/. None si no hay.
+    Sirve para que la dirección del sitio (por ejemplo /spin-tdm/) abra directo el club, sin portada con la lista de clubes."""
+    r = sitio().get("club_raiz")
+    if r and r not in slugs():
+        raise SystemExit(f"config/sitio.json: club_raiz '{r}' no es un club activo ({', '.join(slugs()) or 'ninguno'})")
+    return r or None
+
+
+def base_ruta():
+    """Carpeta donde está publicado el sitio, entre barras: '/spin-tdm/' (o '/' si está en la raíz del dominio)."""
+    b = (sitio().get("base") or "/").strip("/")
+    return "/" + (b + "/" if b else "")
+
+
+def club_ruta(slug):
+    """Ruta pública de un club, entre barras: '/spin-tdm/' si es el club de la raíz, o '/spin-tdm/<slug>/'."""
+    return base_ruta() + ("" if slug == club_raiz() else f"{slug}/")
+
+
+def base_url():
+    """Dirección pública del sitio (dominio + carpeta), terminada en '/'. Vacía si config/sitio.json no tiene 'url'."""
+    u = sitio().get("url")
+    return u.rstrip("/") + base_ruta() if u else ""
+
+
+def club_url(slug):
+    """Dirección pública completa de un club (terminada en '/'). Vacía si no hay 'url'."""
+    u = sitio().get("url")
+    return u.rstrip("/") + club_ruta(slug) if u else ""
+
+
 def data_root():
     """Carpeta con los datos descargados. En GitHub Actions es la rama 'datos' (variable CLUBES_DATA);
     en una copia local, data/."""

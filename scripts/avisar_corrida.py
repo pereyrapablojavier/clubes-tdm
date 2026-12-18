@@ -90,8 +90,8 @@ def main():
         if s:
             L += [""] + s
     activos = clubcfg.slugs()
-    s_url = clubcfg.sitio().get("url", "").rstrip("/") + clubcfg.sitio().get("base", "/") + (f"{activos[0]}/" if len(activos) == 1 else "")
-    if estado != "failure" and clubcfg.sitio().get("url") and a.sitio:
+    s_url = clubcfg.club_url(activos[0]) if len(activos) == 1 else clubcfg.base_url()
+    if estado != "failure" and s_url and a.sitio:
         L.append(f"Sitio: {s_url}")
     if env("GITHUB_RUN_ID"):
         L.append(f"Detalle: {env('GITHUB_SERVER_URL')}/{env('GITHUB_REPOSITORY')}/actions/runs/{env('GITHUB_RUN_ID')}")

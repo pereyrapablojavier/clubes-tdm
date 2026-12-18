@@ -32,7 +32,7 @@ def mensaje(items):
         d = date.fromisoformat(n["fecha"])
         partes.append(f"{n.get('icono', '•')} <b>{e(n['titulo'])}</b> ({d.day} {MESES[d.month - 1]})\n{e(n['detalle'])}")
     if s.get("url"):
-        partes.append("Probalo en " + s["url"].rstrip("/") + s.get("base", "/") + (f"{activos[0]}/" if len(activos) == 1 else ""))
+        partes.append("Probalo en " + (clubcfg.club_url(activos[0]) if len(activos) == 1 else clubcfg.base_url()))
     return "\n\n".join(partes)
 
 

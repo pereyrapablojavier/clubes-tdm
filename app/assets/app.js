@@ -1121,6 +1121,45 @@
     pantalla();
   }
 
+  // ---------- Importar: recibe los favoritos y el avance de la trivia desde la dirección anterior del sitio (github.io), que los manda en el link
+  // (#/importar/<datos>). Solo se aceptan las claves de ESTE club con la forma esperada y se mezclan con lo que ya hay: nunca se pisa nada.
+  function viewImportar(payload) {
+    const slug = K().slug, viejo = K().favoritos_clave_vieja;
+    const ID = /^[A-Za-z0-9_-]{1,40}$/, ES_NUM = (v) => Number.isInteger(v) && v >= 0 && v <= 1000;
+    const out = { favs: 0, trivias: 0 };
+    let datos = null, ruta = "#/";
+    try {
+      const b64 = payload.replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+      datos = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+      if (datos && typeof datos.r === "string" && /^#\/[A-Za-z0-9_\/-]{0,80}$/.test(datos.r)) ruta = datos.r;
+    } catch (e) { datos = null; }
+    const k = datos && datos.k && typeof datos.k === "object" ? datos.k : {};
+    const crudo = (nombre) => { try { return typeof k[nombre] === "string" && k[nombre].length < 20000 ? JSON.parse(k[nombre]) : null; } catch (e) { return null; } };
+    // favoritos: lista de ids (se suman a los que ya hay)
+    const favNuevos = [].concat(crudo(`${slug}.favs`) || [], viejo ? crudo(viejo) || [] : []).filter((x) => typeof x === "string" && ID.test(x)).slice(0, 200);
+    if (favNuevos.length) { const hay = store.get(`${slug}.favs`, []); const l = Array.isArray(hay) ? hay.filter((x) => typeof x === "string") : []; favNuevos.forEach((x) => { if (!l.includes(x)) { l.push(x); out.favs++; } }); store.set(`${slug}.favs`, l); }
+    // avance de la trivia: por trivia se queda el mejor puntaje; también las claves de versiones anteriores (una por trivia)
+    const trivNuevas = {};
+    const sumar = (id, v) => { if (ID.test(id) && v && typeof v === "object" && ES_NUM(v.mejor)) trivNuevas[id] = { mejor: v.mejor, ultima: ES_NUM(v.ultima) ? v.ultima : v.mejor, de: ES_NUM(v.de) ? v.de : undefined, intentos: Math.max(1, ES_NUM(v.intentos) ? v.intentos : 1), paleta: v.paleta === true, fecha: typeof v.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.fecha) ? v.fecha : undefined }; };
+    const t = crudo(`${slug}.trivia`);
+    if (t && typeof t === "object" && !Array.isArray(t)) Object.entries(t).slice(0, 60).forEach(([id, v]) => sumar(id, v));
+    Object.keys(k).filter((n) => n.startsWith(`${slug}.trivia.`)).slice(0, 60).forEach((n) => sumar(n.slice(slug.length + 8), crudo(n)));
+    if (Object.keys(trivNuevas).length) {
+      const g = store.get(`${slug}.trivia`, {}), base = g && typeof g === "object" && !Array.isArray(g) ? g : {};
+      Object.entries(trivNuevas).forEach(([id, v]) => { const a = base[id]; if (!a || v.mejor > (a.mejor || 0)) { base[id] = { ...(a || {}), ...v, intentos: Math.max(v.intentos, (a && a.intentos) || 0), paleta: !!(v.paleta || (a && a.paleta)) }; out.trivias++; } else if (v.paleta) base[id].paleta = true; });
+      store.set(`${slug}.trivia`, base);
+    }
+    const sel = typeof k[`${slug}.perfilSel`] === "string" ? crudo(`${slug}.perfilSel`) : null;
+    if (typeof sel === "string" && ID.test(sel) && store.get(`${slug}.perfilSel`, null) == null) store.set(`${slug}.perfilSel`, sel);
+    const nada = !favNuevos.length && !Object.keys(trivNuevas).length;
+    $app.innerHTML = `<div class="section"><h1>${datos ? (nada ? "No había nada para pasar" : "✅ Listo, pasamos tus datos") : "No pudimos leer los datos"}</h1>
+      <p class="muted" style="max-width:640px">${!datos ? "El link no tiene datos válidos. Tus favoritos y tu avance siguen en la dirección anterior del sitio."
+        : nada ? "Tus favoritos y tu avance ya estaban acá o no había nada guardado en la dirección anterior."
+        : `${out.favs ? `Sumamos <b>${out.favs}</b> favorito${out.favs === 1 ? "" : "s"}. ` : ""}${out.trivias ? `Pasamos tu avance en <b>${out.trivias}</b> trivia${out.trivias === 1 ? "" : "s"} (pelotitas y paletas).` : ""}`}</p>
+      <p><a class="btn" href="${esc(ruta)}">Continuar</a> ${out.favs ? `<a class="btn ghost" href="#/favoritos">Ver mis favoritos</a>` : ""}${out.trivias ? ` <a class="btn ghost" href="#/trivia">Ver mi avance</a>` : ""}</p></div>`;
+    history.replaceState(null, "", location.pathname + location.search + "#/importar");   // saca los datos de la barra de direcciones
+  }
+
   function viewApp() {
     const url = location.href.split("#")[0];
     const step = (n, t) => `<li><span class="stepn">${n}</span><span>${t}</span></li>`;
@@ -1256,6 +1295,7 @@
     else if (r === "torneos") viewTorneos();
     else if (r === "novedades") await viewNovedades();
     else if (r === "trivia") await viewTrivia(decodeURIComponent(parts[1] || ""));
+    else if (r === "importar") viewImportar(parts[1] || "");
     else if (r === "comparar") await viewComparar(new URLSearchParams(qs || ""));
     else if (r === "club") viewClub();
     else if (r === "app") viewApp();

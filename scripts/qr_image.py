@@ -17,8 +17,7 @@ LADO = 1024
 
 
 def generar(slug):
-    s = clubcfg.sitio()
-    url = f"{s['url'].rstrip('/')}{s.get('base', '/')}{slug}/"
+    url = clubcfg.club_url(slug)
     qr = qrcode.QRCode(error_correction=ERROR_CORRECT_H, box_size=10, border=4)  # H: tolera tapar ~30% (el escudo ocupa ~12%)
     qr.add_data(url)
     qr.make(fit=True)

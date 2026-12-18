@@ -350,17 +350,13 @@ def og_meta(titulo, descripcion, url, imagen, con_medidas=True):
 
 
 def app_id(cfg):
-    """Identificador de la app instalada (PWA): único por club, por ejemplo /clubes-tdm/spin-tdm/."""
-    base = (clubcfg.sitio().get("base") or "/").strip("/")
-    return "/" + (base + "/" if base else "") + cfg["slug"] + "/"
+    """Identificador de la app instalada (PWA): único por club, por ejemplo /spin-tdm/ (club de la raíz) o /clubes-tdm/spin-tdm/."""
+    return clubcfg.club_ruta(cfg["slug"])
 
 
 def base_url():
     """Dirección pública del sitio (con la carpeta donde está publicado), terminada en '/'. Vacía si no está configurada."""
-    s = clubcfg.sitio()
-    if not s.get("url"):
-        return ""
-    return s["url"].rstrip("/") + "/" + (s.get("base") or "/").strip("/") + ("/" if (s.get("base") or "/").strip("/") else "")
+    return clubcfg.base_url()
 
 
 def actualizaciones(tmt, fet):
@@ -465,10 +461,9 @@ def club_files(cfg):
 
 
 def club_og(cfg, hay_imagen):
-    raiz = base_url()
-    if not raiz:
+    url = clubcfg.club_url(cfg["slug"])
+    if not url:
         return ""
-    url = f"{raiz}{cfg['slug']}/"
     imagen = f"{url}assets/og.png" if hay_imagen else f"{url}assets/escudo.png"
     titulo = f"{cfg['nombre']} · Jugadores y estadísticas"
     desc = f"{cfg['nombre']}" + (f" ({cfg['zona']})" if cfg.get("zona") else "") + ": plantel, ratings y estadísticas de TMT y FETEMBA."
@@ -609,11 +604,14 @@ def write_portada(cfgs):
     sitio = clubcfg.sitio()
     e = lambda x: html.escape(str(x or ""), quote=True)  # noqa: E731
     base = sitio.get("base") or "/"
+    raiz_slug = clubcfg.club_raiz()   # club publicado en la raíz del sitio (sin portada): su dirección es la base
     cfgs = [c for c in cfgs if (SITE / c["slug"] / "index.html").exists()]
     def lista(prefijo=""):
+        def ruta(c):
+            return prefijo if c["slug"] == raiz_slug else f'{prefijo}{c["slug"]}/'
         return "\n".join(
-            f'      <a class="club" href="{e(prefijo + c["slug"])}/" style="--c: {e((c.get("colores") or {}).get("principal") or "#74ACDF")}">'
-            f'<img src="{e(prefijo + c["slug"])}/assets/escudo.png" alt="">'
+            f'      <a class="club" href="{e(ruta(c) or "./")}" style="--c: {e((c.get("colores") or {}).get("principal") or "#74ACDF")}">'
+            f'<img src="{e(ruta(c))}assets/escudo.png" alt="">'
             f'<span><b>{e(c["nombre"])}</b><small>{e(c.get("zona"))}</small></span></a>'
             for c in sorted(cfgs, key=lambda c: c["nombre"].lower()))
     pie = (f'Datos públicos de <a href="https://www.tenisdemesaparatodos.com/">TMT</a> y <a href="https://fetemba.bsweb.com.ar/">FETEMBA</a>: '
@@ -650,15 +648,28 @@ def write_portada(cfgs):
 </body>
 </html>
 """
-    (SITE / "index.html").write_text(page(
-        sitio.get("nombre"),
-        f'<h1>{e(sitio.get("nombre"))}</h1><p>Plantel, ratings y estadísticas de cada club en el circuito TMT y en FETEMBA. Elegí tu club.</p>',
-        f'    <div class="grid">\n{lista()}\n    </div>'))
+    if not raiz_slug:   # con club en la raíz, el index.html del sitio es el del club (no hay portada)
+        (SITE / "index.html").write_text(page(
+            sitio.get("nombre"),
+            f'<h1>{e(sitio.get("nombre"))}</h1><p>Plantel, ratings y estadísticas de cada club en el circuito TMT y en FETEMBA. Elegí tu club.</p>',
+            f'    <div class="grid">\n{lista()}\n    </div>'))
     # GitHub Pages muestra 404.html en cualquier dirección que no existe: los links van con la dirección base del sitio
     (SITE / "404.html").write_text(page(
         "Página no encontrada · " + (sitio.get("nombre") or ""),
         f'<h1>No encontramos esa página</h1><p>Puede que la dirección esté mal escrita. Estos son los clubes del sitio:</p>',
         f'    <div class="grid">\n{lista(base)}\n    </div>'))
+
+
+def poner_en_la_raiz(slug):
+    """Mueve el sitio del club de _site/<slug>/ a la raíz de _site/ (config/sitio.json -> club_raiz). Los links del sitio son relativos,
+    así que funciona igual; las direcciones absolutas (og:url, id de la app, etc.) ya se armaron para la raíz."""
+    origen = SITE / slug
+    for item in origen.iterdir():
+        destino = SITE / item.name
+        if destino.exists():
+            shutil.rmtree(destino) if destino.is_dir() else destino.unlink()
+        shutil.move(str(item), str(destino))
+    origen.rmdir()
 
 
 def build_calendar(players):
@@ -1016,6 +1027,27 @@ def _count(it):
     return d
 
 
+def write_headers():
+    """_headers (Cloudflare Pages / Netlify): qué se guarda en el caché del navegador. Lo que cambia (página, datos, service worker) se
+    revisa siempre; los archivos con ?v=<versión> en el link son seguros de guardar mucho tiempo. GitHub Pages ignora este archivo."""
+    (SITE / "_headers").write_text("""/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/sw.js
+  Cache-Control: no-cache
+/*/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/*.webmanifest
+  Cache-Control: no-cache
+/*/data/*
+  Cache-Control: no-cache
+/*/assets/*
+  Cache-Control: public, max-age=3600
+""")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Arma el sitio de cada club en _site/<slug>/.")
     clubcfg.add_club_arg(ap)
@@ -1028,10 +1060,15 @@ def main():
         return
     SITE.mkdir(exist_ok=True)
     (SITE / ".nojekyll").write_text("")
+    write_headers()
     for cfg in clubcfg.selected(args):
         configure(cfg)
         build()
     write_portada([clubcfg.load(s) for s in clubcfg.slugs()])
+    raiz = clubcfg.club_raiz()
+    if raiz and (SITE / raiz).exists():
+        poner_en_la_raiz(raiz)
+        print(f"{raiz}: publicado en la raíz del sitio ({clubcfg.club_url(raiz) or clubcfg.base_ruta()})")
 
 
 if __name__ == "__main__":

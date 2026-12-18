@@ -100,9 +100,8 @@ def resumen(slug, dias=7, hoy=None):
     elif cal:
         L += ["", "📅 No hay torneos del club en los próximos 21 días."]
 
-    base_url = clubcfg.sitio().get("url", "").rstrip("/") + clubcfg.sitio().get("base", "/")
-    if clubcfg.sitio().get("url"):
-        L += ["", f"Más en {base_url}{slug}/"]
+    if clubcfg.club_url(slug):
+        L += ["", f"Más en {clubcfg.club_url(slug)}"]
     return "\n".join(L)
 
 

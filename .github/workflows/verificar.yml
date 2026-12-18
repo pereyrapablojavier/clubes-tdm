@@ -46,7 +46,8 @@ jobs:
             git fetch --depth 1 origin datos
             git worktree add "$CLUBES_DATA" FETCH_HEAD
           else
-            echo "No hay rama datos: se arma el sitio sin datos (solo se prueba el código)."
+            echo "No hay rama datos: se arma el sitio sin datos (solo se prueba el código; no se recorre el sitio)."
+            echo "SIN_DATOS=1" >> "$GITHUB_ENV"
             mkdir -p "$CLUBES_DATA"
           fi
 
@@ -56,6 +57,7 @@ jobs:
           python scripts/verificar.py --sitio
 
       - name: Recorrer el sitio en un navegador
+        if: env.SIN_DATOS != '1'   # sin datos no hay club armado que recorrer (pasa en un repositorio nuevo, hasta la primera descarga)
         run: |
           npm install --no-save --no-audit --no-fund playwright
           npx playwright install --with-deps chromium

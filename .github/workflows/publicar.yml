@@ -255,7 +255,9 @@ jobs:
           fi
 
       - uses: actions/configure-pages@v6
+        if: ${{ vars.CLOUDFLARE_PROJECT == '' }}
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ vars.CLOUDFLARE_PROJECT == '' }}
         with:
           path: _site
 
@@ -263,31 +265,47 @@ jobs:
       # recién subido). Se intenta hasta 3 veces, con una espera entre cada una; recién si fallan las 3, la corrida falla.
       - name: Publicar en GitHub Pages
         id: deploy
+        if: ${{ vars.CLOUDFLARE_PROJECT == '' }}
         uses: actions/deploy-pages@v5
         continue-on-error: true
 
       - name: Esperar antes de reintentar (falla pasajera de GitHub)
-        if: steps.deploy.outcome == 'failure'
+        if: ${{ vars.CLOUDFLARE_PROJECT == '' && steps.deploy.outcome == 'failure' }}
         run: |
           echo "::warning::La publicación falló (suele ser un problema pasajero de GitHub); se reintenta en 30 s."
           echo "- ⚠️ La publicación falló y se reintentó (intento 2 de 3)." >> "$GITHUB_STEP_SUMMARY"
           sleep 30
       - name: Publicar en GitHub Pages (intento 2)
         id: deploy2
-        if: steps.deploy.outcome == 'failure'
+        if: ${{ vars.CLOUDFLARE_PROJECT == '' && steps.deploy.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
         continue-on-error: true
 
       - name: Esperar antes del último intento
-        if: steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        if: ${{ vars.CLOUDFLARE_PROJECT == '' && steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure' }}
         run: |
           echo "::warning::La publicación volvió a fallar; último intento en 60 s."
           echo "- ⚠️ La publicación volvió a fallar (intento 3 de 3)." >> "$GITHUB_STEP_SUMMARY"
           sleep 60
       - name: Publicar en GitHub Pages (intento 3)
         id: deploy3
-        if: steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        if: ${{ vars.CLOUDFLARE_PROJECT == '' && steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
+
+      # Hosting propio (Cloudflare Pages): se activa al definir la variable CLOUDFLARE_PROJECT (Settings → Secrets and variables → Actions →
+      # Variables) y los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID. Con eso se deja de publicar en GitHub Pages.
+      - name: Publicar en Cloudflare Pages
+        if: ${{ vars.CLOUDFLARE_PROJECT != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROYECTO: ${{ vars.CLOUDFLARE_PROJECT }}
+        run: |
+          for i in 1 2 3; do
+            npx --yes wrangler@4 pages deploy _site --project-name "$PROYECTO" --branch main --commit-dirty=true && exit 0
+            echo "::warning::La publicación en Cloudflare falló (intento $i de 3)."; sleep $((i * 30))
+          done
+          exit 1
 
       # Va al final, ya con el sitio publicado: marca la corrida como fallida (rojo + correo de GitHub) si alguna descarga no se pudo
       # hacer. El sitio quedó publicado con los últimos datos buenos.

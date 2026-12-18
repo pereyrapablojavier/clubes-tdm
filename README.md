@@ -188,6 +188,17 @@ Para sacar el sitio de línea un rato: **Actions → "Modo mantenimiento" → Ru
 - Es una página, no un corte real: GitHub Pages responde 200. Para dejarlo realmente apagado: **Settings → Pages → Unpublish site**
   (eso no está automatizado).
 
+## Hosting propio con dominio (Cloudflare Pages) y repositorio privado
+
+El sitio se puede publicar en un hosting propio en vez de GitHub Pages (que no funciona con repos privados en el plan gratis).
+
+1. En Cloudflare: crear cuenta → Workers & Pages → Create → Pages → **Direct Upload**, con un nombre de proyecto (ej. `spin-tdm`). Agregar el dominio en *Custom domains*.
+2. Crear un API token (My Profile → API Tokens, permiso **Cloudflare Pages: Edit**) y copiar el *Account ID*.
+3. En GitHub, Settings → Secrets and variables → Actions: secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, y variable `CLOUDFLARE_PROJECT` (nombre del proyecto). Con la variable definida, `publicar.yml` publica en Cloudflare y deja de usar GitHub Pages.
+4. En `config/sitio.json`: `"url": "https://TU-DOMINIO"`, `"base": "/"`, `"club_raiz": "spin-tdm"`. Regenerar el QR: `python scripts/qr_image.py --club spin-tdm`.
+5. En la dirección vieja (github.io) dejar una página de mudanza que además pasa favoritos y avance de trivia: `python scripts/redireccion.py --dominio https://TU-DOMINIO --slug spin-tdm --salida <carpeta>` (genera `index.html`, `404.html`, `sw.js`). El sitio nuevo recibe los datos en `#/importar/…`.
+6. Al final, pasar el repo a privado (Settings → Danger zone). Quienes tenían la app instalada deben reinstalarla: es otra dirección.
+
 ## Visitas
 
 Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com/) (sin cookies, sin datos personales). El código del panel está en

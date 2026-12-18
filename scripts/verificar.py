@@ -86,8 +86,8 @@ def sitio():
     ids = {}
     for f in site.rglob("manifest.webmanifest"):
         i = json.loads(f.read_text()).get("id")
-        if not i or not str(i).startswith("/") or str(i) == "/":
-            mal(f"{f.relative_to(site)}: el 'id' de la app tiene que ser una ruta propia del club (por ejemplo /clubes-tdm/spin-tdm/), no {i!r}: "
+        if not i or not str(i).startswith("/") or (str(i) == "/" and clubcfg.base_ruta() != "/"):
+            mal(f"{f.relative_to(site)}: el 'id' de la app tiene que ser una ruta propia del club (por ejemplo /spin-tdm/), no {i!r}: "
                 "si dos apps comparten id, al instalar una se pisa la otra")
         elif i in ids:
             mal(f"{f.relative_to(site)}: el 'id' {i!r} está repetido en {ids[i]}: al instalar una app se pisaría la otra")

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nos mudamos</title><meta name="robots" content="noindex">
+<noscript><meta http-equiv="refresh" content="3;url=<!--DOMINIO-->/"></noscript>
+<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:0 20px;text-align:center;color:#1a1a1a}a{color:#0a58ca;font-weight:600}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}a{color:#6ea8fe}}</style></head>
+<body><h1>🏓 ¡Nos mudamos!</h1>
+<p>El sitio tiene una nueva dirección: <a id="l" href="<!--DOMINIO-->/"><!--DOMINIO--></a></p>
+<p id="m">Te llevamos ahora, junto con tus favoritos y tu avance en la trivia…</p>
+<script>
+(function () {
+  var D = "<!--DOMINIO-->", dest = D + "/";
+  try {
+    var slug = "<!--SLUG-->", k = {}, claves = [slug + ".favs", slug + ".perfilSel", slug + ".trivia", "spin.favs"];
+    for (var i = 0; i < localStorage.length; i++) { var n = localStorage.key(i); if (n && n.indexOf(slug + ".trivia.") === 0) claves.push(n); }
+    claves.forEach(function (n) { var v = localStorage.getItem(n); if (v != null && v.length < 20000) k[n] = v; });
+    var r = /^#\/[A-Za-z0-9_\/-]{0,80}$/.test(location.hash) ? location.hash : "#/";
+    if (Object.keys(k).length) {
+      var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, k: k, r: r })), bin = "";
+      bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+      var p = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      if (p.length < 30000) dest = D + "/#/importar/" + p;
+    } else if (r !== "#/") dest = D + "/" + r;
+  } catch (e) {}
+  document.getElementById("l").href = dest;
+  location.replace(dest);
+})();
+</script></body></html>
